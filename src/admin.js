@@ -803,6 +803,7 @@ async function sendBroadcast() {
       if (file) {
         const form = new FormData();
         form.append('image', file);
+        if (targetIds) form.append('targetIds', JSON.stringify(targetIds));
         res = await fetch('/broadcast/upload', { method: 'POST', body: form });
       } else if (urlVal) {
         if (!urlVal.startsWith('https://')) {

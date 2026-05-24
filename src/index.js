@@ -85,17 +85,23 @@ app.post('/upload/image', upload.single('image'), async (req, res) => {
   res.json({ success: true, imageUrl });
 });
 
-// 圖片上傳廣播
+// 圖片上傳廣播 (可帶 targetIds 指定收件人,不帶則發送給全部訂閱者)
 app.post('/broadcast/upload', upload.single('image'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: '請上傳圖片' });
 
   const ngrokInfo = await require('./admin').getNgrokInfo();
   if (!ngrokInfo.active) return res.status(503).json({ error: 'ngrok 未啟動，無法產生公開圖片網址' });
 
+  // multipart form 把陣列當字串送來,需要 JSON.parse;直接傳陣列的也支援
+  let targetIds = req.body.targetIds;
+  if (typeof targetIds === 'string') {
+    try { targetIds = JSON.parse(targetIds); } catch { targetIds = [targetIds]; }
+  }
+
   const imageUrl = `${ngrokInfo.url}/uploads/${req.file.filename}`;
   const lineMessage = buildImageMessage(imageUrl);
 
-  const result = await doBroadcast(lineMessage);
+  const result = await doBroadcast(lineMessage, targetIds);
   if (result.empty) return res.json({ success: true, sent: 0, message: '目前沒有訂閱者' });
   res.json({ success: true, ...result, imageUrl });
 });
